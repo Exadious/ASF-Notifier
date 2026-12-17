@@ -6,7 +6,7 @@ namespace Exadious.Notifier;
 internal enum Event { Connection, Farming, Cards, Offers, Licenses, Errors, Updates, Test }
 internal record Endpoint(string Name, Uri Url, string? Chat = null, string? Token = null);
 
-internal record Settings(Endpoint[] Targets, HashSet<Event> Events, bool Enabled) {
+internal record Settings(Endpoint[] Targets, HashSet<Event> Events, bool Enabled, bool Monitor = true) {
     internal static readonly Settings Empty = new([], [], false);
     internal static Settings Read() {
         const string file = "config/ASF-Notifier.json.config";
@@ -45,7 +45,8 @@ internal record Settings(Endpoint[] Targets, HashSet<Event> Events, bool Enabled
                 events.Add(kind);
             }
         }
-        return new(targets.ToArray(), events, !root.TryGetProperty("Enabled", out var enabled) || enabled.GetBoolean());
+        return new(targets.ToArray(), events, !root.TryGetProperty("Enabled", out var enabled) || enabled.GetBoolean(),
+            !root.TryGetProperty("DiscordMonitor", out var monitor) || monitor.GetBoolean());
     }
     internal bool Accept(Event kind) => Enabled && Targets.Length > 0 && (kind == Event.Test || Events.Contains(kind));
 }
