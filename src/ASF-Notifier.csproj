@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0.0</Version>
+    <AsfDir Condition="'$(AsfDir)' == ''">$(MSBuildThisFileDirectory)../artifacts/asf</AsfDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NotifierTests" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="$(AsfDir)/ArchiSteamFarm.dll;$(AsfDir)/SteamKit2.dll;$(AsfDir)/NLog.dll;$(AsfDir)/System.Composition.AttributedModel.dll" />
+  </ItemGroup>
+</Project>
