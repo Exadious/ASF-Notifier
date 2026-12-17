@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+config/
+ASF-Notifier.json
+.env
+*.user
+*.log
+
+
+ASF-Notifier.json.config
