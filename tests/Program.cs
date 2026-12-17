@@ -71,6 +71,52 @@ var plugin = new Notifier();
 Check(await plugin.OnBotCommand(null, ArchiSteamFarm.Steam.EBotUserAccess.None, "notifier", ["notifier"])==null, "reject unprivileged user");
 Check(await plugin.OnBotCommand(null, ArchiSteamFarm.Steam.EBotUserAccess.Master, "notifier test", ["notifier","test"])=="Nur für ASF-Owner.", "test requires owner");
 Check(FreeGames.Parse("[FreeGames] Ownership verified: s/42")?.Text.Contains("/sub/42/")==true, "verified package link");
+var display = new Display("MeinBot","🟢 Online","FreeGames 🟢");
+using (var payload = JsonDocument.Parse(DiscordMonitor.Payload(display,true))) {
+    var embed = payload.RootElement.GetProperty("embeds")[0];
+    Check(embed.GetProperty("title").GetString()=="🤖 ASF-Bot | MeinBot","bot title");
+    Check(embed.GetProperty("fields")[1].GetProperty("value").GetString()=="FreeGames 🟢","plugins");
+    Check(payload.RootElement.GetProperty("username").GetString()=="ASF Monitor","monitor sender");
+}
+Check(DiscordMonitor.Limit(new string('x',1022)+"🟢ab",1024).Length<=1024,"field limit");
+Check(!Settings.Parse("""{"DiscordMonitor":false}""", _=>null).Monitor, "opt out");
+Check(settings.Monitor, "enabled on upgrade");
+string temp = Directory.CreateTempSubdirectory("notifier-").FullName;
+var discord = settings.Targets[0];
+List<string> calls = [];
+int error = 0;
+using (var testHttp = new HttpClient(new Stub(req => {
+    calls.Add(req.Method.Method);
+    if (req.Method == HttpMethod.Patch) {
+        Check(req.RequestUri!.AbsolutePath.EndsWith("/messages/12345"), "edit existing id");
+        if (error != 0) return new(HttpStatusCode.NotFound) { Content = new StringContent("{\"code\":"+error+"}") };
+    }
+    return new(HttpStatusCode.OK) { Content = new StringContent("""{"id":"12345"}""") };
+}))) {
+    var first = new DiscordMonitor(testHttp,temp);
+    await Task.WhenAll(first.Refresh(discord,display,default),first.Refresh(discord,display,default));
+    var second = new DiscordMonitor(testHttp,temp);
+    await second.Refresh(discord,display,default);
+    Check(string.Join(",",calls)=="POST,PATCH,PATCH","single message across restart and concurrent refresh");
+    error=10015;
+    await second.Refresh(discord,display,default);
+    Check(calls.Count==4,"unknown webhook does not recreate message");
+    error=10008;
+    await second.Refresh(discord,display,default);
+    Check(calls.Count==6 && calls.Last()=="POST","replace deleted message");
+    string saved = Directory.GetFiles(temp).Single();
+    Check(File.ReadAllText(saved)=="12345","stored only message id");
+    File.Delete(saved);
+}
+int tries=0;
+using (var failed = new HttpClient(new Stub(_ => { tries++; throw new TaskCanceledException(); }))) {
+    var m = new DiscordMonitor(failed,temp);
+    await m.Refresh(discord,display,default);
+    await m.Refresh(discord,display,default);
+    Check(tries==1,"ambiguous timeout prevents duplicates");
+    File.Delete(Directory.GetFiles(temp).Single());
+}
+Directory.Delete(temp);
 Console.WriteLine($"{count} checks passed");
 sealed class Stub(Func<HttpRequestMessage,HttpResponseMessage> handler) : HttpMessageHandler {
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token) => Task.FromResult(handler(request));

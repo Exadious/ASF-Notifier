@@ -9,7 +9,7 @@ internal sealed class Delivery(HttpClient client) {
         var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) {
             Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 512000
         };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ASF-Notifier/1.0.0.0 (+https://github.com/Exadious/ASF-Notifier)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ASF-Notifier/1.1.0.0 (+https://github.com/Exadious/ASF-Notifier)");
         return http;
     }
 

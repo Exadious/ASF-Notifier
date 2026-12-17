@@ -10,7 +10,7 @@ using ASF = ArchiSteamFarm.Core.ASF;
 
 namespace Exadious.Notifier;
 
-public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNotifications, IBotCommand, IGitHubPluginUpdates {
+public sealed partial class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNotifications, IBotCommand, IGitHubPluginUpdates {
     public string Name => "ASF-Notifier";
     public Version Version => typeof(Notifier).Assembly.GetName().Version!;
     public string RepositoryName => "Exadious/ASF-Notifier";
@@ -43,6 +43,8 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
         var sink = new FreeGames(Notify) { Name = "ASFNotifierFreeGames" };
         config.AddRule(NLog.LogLevel.Info, NLog.LogLevel.Fatal, sink, "*");
         LogManager.Configuration = config;
+        monitor = new DiscordMonitor(http,"config");
+        _ = Task.Run(MonitorLoop);
         _ = Task.Run(Worker);
         _ = Task.Run(UpdateLoop);
         ASF.ArchiLogger.LogGenericInfo("[Notifier] " + Status());
@@ -51,7 +53,7 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
 
     private string Status() => $"v{Version} | {(settings.Enabled && settings.Targets.Length > 0 ? "aktiv" : "inaktiv")} | Ziele: " +
         (settings.Targets.Length == 0 ? "keine" : string.Join(", ", settings.Targets.Select(t => t.Name))) +
-        $" | Warteschlange: {queue.Count}, verworfen: {dropped} | {last}";
+        $" | Warteschlange: {queue.Count}, verworfen: {dropped} | {last} | Monitor: {(Destination == null ? "aus" : monitor?.Status)}";
 
     private void Notify(string bot, Event kind, string message) {
         var config = settings;
@@ -90,6 +92,7 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
     public Task OnBotLoggedOn(Bot bot, CancellationToken cancellationToken = default) {
         if (!connected.TryGetValue(bot.BotName, out bool up) || !up) {
             connected[bot.BotName] = true;
+            Changed();
             Notify(bot.BotName, Event.Connection, "Bot online");
         }
         Scan(bot);
@@ -97,6 +100,7 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
     }
     public Task OnBotDisconnected(Bot bot, EResult reason, CancellationToken cancellationToken = default) {
         if (connected.TryRemove(bot.BotName, out _)) Notify(bot.BotName, Event.Connection, $"Bot offline ({reason})");
+        Changed();
         cards.TryRemove(bot, out _);
         return Task.CompletedTask;
     }
@@ -147,7 +151,7 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
     private async Task UpdateLoop() {
         while (true) {
             await Task.Delay(TimeSpan.FromMinutes(2));
-            if (settings.Accept(Event.Updates)) await Updates(CancellationToken.None);
+            if (settings.Accept(Event.Updates) || Destination != null) await Updates(CancellationToken.None);
             await Task.Delay(TimeSpan.FromHours(12));
         }
     }
@@ -169,9 +173,11 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
                         throw new FormatException();
                     var line = $"{repo}: {info.Version} → {latest}";
                     report.Add(line);
+                    indicators[info.Name] = latest > info.Version ? "🟡" : "🟢";
                     if (latest > info.Version) Notify("ASF", Event.Updates, $"Update verfügbar: {line} https://github.com/Exadious/{repo}/releases/latest");
-                } catch (Exception e) when (e is not OutOfMemoryException) { report.Add($"{repo}: Prüfung fehlgeschlagen"); }
+                } catch (Exception e) when (e is not OutOfMemoryException) { indicators[info.Name] = "🔴"; report.Add($"{repo}: Prüfung fehlgeschlagen"); }
             }
+            Changed();
             return string.Join(" | ", report);
         } finally { updating.Release(); }
     }
@@ -180,9 +186,16 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
         if (args.Length == 0 || !args[0].Equals("notifier", StringComparison.OrdinalIgnoreCase) || access < EBotUserAccess.Master) return null;
         switch (args.Length == 1 ? "STATUS" : args[1].ToUpperInvariant()) {
             case "STATUS": return Status();
+            case "PREVIEW":
+                var view = View();
+                return $"{view.Name} | {view.Bots}\n{view.Plugins}";
+            case "REFRESH":
+                if (access < EBotUserAccess.Owner) return "Nur für ASF-Owner.";
+                return await Refresh(cancellationToken);
             case "RELOAD":
                 if (access < EBotUserAccess.Owner) return "Nur für ASF-Owner.";
                 if (!Load()) return "Konfiguration ungültig. Bisherige Einstellungen bleiben aktiv.";
+                Changed();
                 if (!settings.Accept(Event.Cards)) cards.Clear();
                 foreach (var active in Bot.BotsReadOnly?.Values ?? Enumerable.Empty<Bot>()) if (active.IsConnectedAndLoggedOn) Scan(active);
                 return Status();
@@ -191,7 +204,7 @@ public sealed class Notifier : IBotConnection, IBotCardsFarmerInfo, IBotUserNoti
                 if (access < EBotUserAccess.Owner) return "Nur für ASF-Owner.";
                 var config = settings;
                 return config.Accept(Event.Test) ? await Deliver(config, "[ASF-Notifier] Testnachricht – Zustellung aktiv.", cancellationToken) : "Kein aktives Ziel konfiguriert.";
-            default: return "notifier status | test | reload | updates";
+            default: return "notifier status | test | reload | updates | preview | refresh";
         }
     }
 }

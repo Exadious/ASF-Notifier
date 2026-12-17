@@ -4,6 +4,21 @@ Benachrichtigungen für ArchiSteamFarm 7 über Discord-Webhooks, Telegram und nt
 
 [Release herunterladen](https://github.com/Exadious/ASF-Notifier/releases/latest/download/ASF-Notifier.zip) · [Changelog](CHANGELOG.md)
 
+## Feste Discord-Statusnachricht ab 1.1.0.0
+
+Der vorhandene Discord-Webhook reicht aus. Nach dem Start erstellt **ASF Monitor** eine Nachricht mit türkisfarbenem Rand, Bot-Status, geladenen Plugins, Versionen, Legende und Zeitstempel. Sie wird ungefähr jede Minute sowie kurz nach An- und Abmeldung bearbeitet. Alle Bots einer ASF-Instanz teilen sich eine Nachricht. Weitere Ereignisse bleiben separat. Die Nachricht wird nicht automatisch angepinnt. Der Avatar kommt aus der Discord-Webhook-Konfiguration.
+
+- 🟢 Die installierte Version ist mindestens so neu wie das letzte stabile Release.
+- 🟡 Ein neueres stabiles Release ist verfügbar.
+- 🔴 Die Versionsprüfung oder das Lesen des Plugins ist fehlgeschlagen.
+- ⚪ Noch keine Prüfung oder kein bekanntes Repository. Die Farben sind kein Funktionstest des Plugins.
+
+Die Updateprüfung für die drei Exadious-Plugins läuft auch bei ausgeschalteten separaten Update-Meldungen, solange der Monitor aktiv ist. Mit `"DiscordMonitor": false` lässt sich nur die feste Anzeige abschalten. Bereits veröffentlichte Nachrichten bleiben erhalten. Bei gestopptem Container bleibt der letzte Stand sichtbar. Der Zeitstempel zeigt die letzte Aktualisierung an.
+
+**Speicherort auf dem NAS** — Die Konfiguration gehört neben `ASF.json` in den eingebundenen ASF-Konfigurationsordner, nicht in den Plugin-Ordner. Dort speichert der Monitor pro Webhook die Nachrichten-ID in `ASF-Notifier.<Webhook-ID>.message-id`. Diesen Ordner dauerhaft und beschreibbar einbinden. Pro Webhook nur eine Instanz mit derselben Statusdatei betreiben.
+
+Bei gelöschter Nachricht wird nach Discord-Fehler 10008 automatisch Ersatz erstellt. Steht nach einem unklaren Versandfehler `pending` in der ID-Datei, Discord zuerst prüfen. Bei vorhandener Nachricht die numerische Nachrichten-ID in die Datei eintragen. Nur wenn keine Nachricht angelegt wurde, die Datei entfernen. Danach `notifier refresh` ausführen. Die Datei enthält kein Webhook-Token.
+
 ## Installation im Docker-Container
 
 1. ASF stoppen und das ZIP in einen eigenen Ordner `plugins/ASF-Notifier/` entpacken. Die Datei `ASF-Notifier.dll` muss dort genau einmal vorhanden sein.
@@ -41,6 +56,8 @@ Telegram-Bot zuerst im gewünschten Chat starten bzw. ihm die nötigen Senderech
 
 | Befehl | Berechtigung | Funktion |
 | --- | --- | --- |
+| `notifier preview` | Master | Zeigt Bot- und Pluginstatus lokal an |
+| `notifier refresh` | Owner | Erstellt oder aktualisiert die feste Discord-Nachricht |
 | `notifier status` | Master | Version, Zielnamen, Warteschlange und letztes Ergebnis |
 | `notifier test` | Owner | Sendet einen Test an alle konfigurierten Ziele |
 | `notifier reload` | Owner | Liest die Datei neu ein. Bei Fehler bleibt die letzte gültige Einstellung aktiv |
