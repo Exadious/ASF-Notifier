@@ -1,98 +1,106 @@
-# ASF-Notifier
+<div align="center">
+  <img src="docs/brand/exadious.png" width="136" alt="Exadious">
+  <h1>ASF-Notifier</h1>
+  <hr width="85%">
+  <p>Send selected ASF bot events to Discord, Telegram or ntfy.</p>
+  <p>
+    <img alt="Release 1.1.0.0" src="https://img.shields.io/badge/Release-1.1.0.0-E8212B?style=for-the-badge&amp;labelColor=1B191A">
+    <img alt="ASF 7" src="https://img.shields.io/badge/ASF-7-242122?style=for-the-badge&amp;labelColor=B81721">
+    <img alt=".NET 11" src="https://img.shields.io/badge/.NET-11-E8212B?style=for-the-badge&amp;labelColor=1B191A">
+  </p>
+  <p><a href="https://github.com/Exadious/ASF-Notifier/releases/download/1.1.0.0/ASF-Notifier.zip">Download</a> · <a href="https://github.com/Exadious/ASF-Notifier/releases/tag/1.1.0.0">Release notes</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="README.de.md">Deutsch</a></p>
+</div>
 
-Benachrichtigungen für ArchiSteamFarm 7 über Discord-Webhooks, Telegram und ntfy. Ein Ziel genügt. Alle eingerichteten Ziele erhalten dieselben ausgewählten Ereignisse.
+## About the project
 
-[Release herunterladen](https://github.com/Exadious/ASF-Notifier/releases/latest/download/ASF-Notifier.zip) · [Changelog](CHANGELOG.md)
+Operators running several ArchiSteamFarm bots can check their connections in one shared Discord message. When a bot disconnects, a separate alert can reach every configured destination.
 
-## Feste Discord-Statusnachricht ab 1.1.0.0
+## Features
 
-Der vorhandene Discord-Webhook reicht aus. Nach dem Start erstellt **ASF Monitor** eine Nachricht mit türkisfarbenem Rand, Bot-Status, geladenen Plugins, Versionen, Legende und Zeitstempel. Sie wird ungefähr jede Minute sowie kurz nach An- und Abmeldung bearbeitet. Alle Bots einer ASF-Instanz teilen sich eine Nachricht. Weitere Ereignisse bleiben separat. Die Nachricht wird nicht automatisch angepinnt. Der Avatar kommt aus der Discord-Webhook-Konfiguration.
+<p align="left">
+  <img width="367" src="docs/features/en/screen.svg" alt="ASF Monitor — See bot and plugin status in one Discord message.">&nbsp;&nbsp; <img width="367" src="docs/features/en/message.svg" alt="Notifications — Choose the events shared by all destinations."></p>
 
-- 🟢 Die installierte Version ist mindestens so neu wie das letzte stabile Release.
-- 🟡 Ein neueres stabiles Release ist verfügbar.
-- 🔴 Die Versionsprüfung oder das Lesen des Plugins ist fehlgeschlagen.
-- ⚪ Noch keine Prüfung oder kein bekanntes Repository. Die Farben sind kein Funktionstest des Plugins.
+<p align="left">
+  <img width="367" src="docs/features/en/check.svg" alt="Steam licenses — Track confirmed additions from ASFFreeGames.">&nbsp;&nbsp; <img width="367" src="docs/features/en/search.svg" alt="Version checks — Check three Exadious plugins for updates."></p>
 
-Die Updateprüfung für die drei Exadious-Plugins läuft auch bei ausgeschalteten separaten Update-Meldungen, solange der Monitor aktiv ist. Mit `"DiscordMonitor": false` lässt sich nur die feste Anzeige abschalten. Bereits veröffentlichte Nachrichten bleiben erhalten. Bei gestopptem Container bleibt der letzte Stand sichtbar. Der Zeitstempel zeigt die letzte Aktualisierung an.
+## Quick start
 
-**Speicherort auf dem NAS** — Die Konfiguration gehört neben `ASF.json` in den eingebundenen ASF-Konfigurationsordner, nicht in den Plugin-Ordner. Dort speichert der Monitor pro Webhook die Nachrichten-ID in `ASF-Notifier.<Webhook-ID>.message-id`. Diesen Ordner dauerhaft und beschreibbar einbinden. Pro Webhook nur eine Instanz mit derselben Statusdatei betreiben.
+1. Stop ASF 7. Extract the release ZIP into `plugins/ASF-Notifier/` and check that ASF has only one copy of `ASF-Notifier.dll`.
+2. Copy [the example](ASF-Notifier.example.json.config) to `config/ASF-Notifier.json.config` beside `ASF.json`. Keep the final extension. In Docker, mount this directory persistently with write access.
+3. Set at least one destination. Restrict file access to the ASF account. Keep credentials out of Git and public backups.
+4. Start ASF and run `notifier status`. Check the destination names. As Owner, run `notifier test` to send a real message to each active destination.
 
-Bei gelöschter Nachricht wird nach Discord-Fehler 10008 automatisch Ersatz erstellt. Steht nach einem unklaren Versandfehler `pending` in der ID-Datei, Discord zuerst prüfen. Bei vorhandener Nachricht die numerische Nachrichten-ID in die Datei eintragen. Nur wenn keine Nachricht angelegt wurde, die Datei entfernen. Danach `notifier refresh` ausführen. Die Datei enthält kein Webhook-Token.
+## Configuration
 
-## Installation im Docker-Container
+Environment variables override the file. Recreate the container after changing them. Destination fields default to empty strings.
 
-1. ASF stoppen und das ZIP in einen eigenen Ordner `plugins/ASF-Notifier/` entpacken. Die Datei `ASF-Notifier.dll` muss dort genau einmal vorhanden sein.
-2. Die mitgelieferte `ASF-Notifier.example.json.config` als `config/ASF-Notifier.json.config` in das dauerhaft eingebundene ASF-Konfigurationsverzeichnis kopieren. Die Endung `.config` beibehalten. Alternativ die unten angegebenen Container-Variablen verwenden.
-3. Gewünschte Ziele eintragen. Ohne Ziel bleibt der Versand aus. Die Konfiguration enthält Zugangsdaten. Zugriff auf das ASF-Konto beschränken und die Datei aus öffentlichen Sicherungen und Git heraushalten.
-4. ASF starten. In der Befehlsansicht `notifier status` prüfen. Mit `notifier test` eine echte Testnachricht an alle aktiven Ziele senden.
+| Field | Environment variable | Value |
+| --- | --- | --- |
+| DiscordWebhook | ASF_NOTIFIER_DISCORD_WEBHOOK | HTTPS discord.com webhook without query parameters |
+| TelegramToken | ASF_NOTIFIER_TELEGRAM_TOKEN | Bot token from @BotFather |
+| TelegramChatId | ASF_NOTIFIER_TELEGRAM_CHAT_ID | Chat ID as a string or @channel |
+| NtfyUrl | ASF_NOTIFIER_NTFY_URL | Private HTTPS topic URL |
+| NtfyToken | ASF_NOTIFIER_NTFY_TOKEN | Optional bearer token |
 
-## Discord
+Create a webhook in a private Discord channel under **Edit Channel → Integrations → Webhooks**. Mentions are disabled. Replace exposed webhooks. For Telegram, start the bot in the chat or grant posting permission. Subscribe to the protected topic in ntfy.
 
-In einem privaten Discord-Kanal unter **Kanal bearbeiten → Integrationen → Webhooks** einen Webhook erstellen. Die URL nur lokal in `DiscordWebhook` eintragen. Die URL ist ein Zugangsschlüssel. Bei Veröffentlichung den Webhook ersetzen. Unterstützt werden HTTPS-URLs auf discord.com ohne zusätzliche Abfrageparameter. Discord-Erwähnungen sind deaktiviert.
+Replace the example URL locally before use.
 
 ```json
 {
   "Enabled": true,
+  "DiscordMonitor": true,
   "DiscordWebhook": "https://discord.com/api/webhooks/ID/TOKEN",
   "Events": ["Connection", "Farming", "Cards", "Offers", "Licenses", "Errors", "Updates"]
 }
 ```
 
-Die Platzhalter durch die vollständige kopierte URL ersetzen. Ein Webhook reicht aus. Ein Discord-Bot ist dafür nicht erforderlich.
+Both switches default to true. Disabling Enabled also blocks tests. Omitting Events selects all events. An empty array suppresses normal alerts.
 
-## Weitere Ziele
+## Discord monitor
 
-| Feld | Container-Variable | Wert |
+One unpinned message shows all bots, plugins, versions and a timestamp. It refreshes roughly every minute and after connection changes. Green means current or newer, yellow means an update exists, red means a check failed and white means unknown or unchecked. The timestamp stops changing when ASF stops. Disabling DiscordMonitor leaves existing posts intact.
+
+Use one writer per webhook and state file. Keep `ASF-Notifier.<Webhook-ID>.message-id` in the configuration directory. Error 10008 triggers replacement. If the file contains `pending`, check Discord first. Save the existing numeric message ID or remove the file only if no message was created. Then run `notifier refresh`.
+
+## Commands
+
+| Command | Access | Result |
 | --- | --- | --- |
-| DiscordWebhook | ASF_NOTIFIER_DISCORD_WEBHOOK | Discord-Webhook |
-| TelegramToken | ASF_NOTIFIER_TELEGRAM_TOKEN | Bot-Token von @BotFather |
-| TelegramChatId | ASF_NOTIFIER_TELEGRAM_CHAT_ID | Chat-ID als Zeichenkette oder @Kanalname |
-| NtfyUrl | ASF_NOTIFIER_NTFY_URL | HTTPS-URL mit einem Topic, z. B. https://push.example.org/asf |
-| NtfyToken | ASF_NOTIFIER_NTFY_TOKEN | Optionales Bearer-Token |
+| `notifier preview` | Master | Show status locally |
+| `notifier status` | Master | Show version, destinations, queue and last result |
+| `notifier updates` | Master | Check releases and notify if Updates is selected |
+| `notifier refresh` | Owner | Create or refresh the Discord message |
+| `notifier test` | Owner | Send a test to all active destinations |
+| `notifier reload` | Owner | Reload the file, keeping valid settings on failure |
 
-Telegram-Bot zuerst im gewünschten Chat starten bzw. ihm die nötigen Senderechte geben. Bei ntfy ein zugriffsgeschütztes Topic verwenden und in der App abonnieren. Ein öffentliches Topic kann von Dritten mitgelesen werden. Container-Variablen überschreiben die jeweiligen Dateifelder. Änderungen an Container-Variablen erfordern eine Neuerstellung des Containers mit den neuen Werten.
+## Events and delivery limits
 
-## Befehle
+- **Connection, Farming, Cards** cover sign-ins, reconnects, disconnects, completed farming runs and gains in regular or foil cards. The first successful inventory read sets the baseline. Trades can count and cards removed before a check can be missed. A stopped container cannot report its own outage.
+- **Offers, Licenses, Errors** use [ASFFreeGames 2.9.0.0](https://github.com/Exadious/ASFFreeGames/releases/tag/v2.9.0.0) info logs for candidate counts, confirmed grants and failures or empty grants. Previewing offers does not trigger collection alerts. Changed or suppressed logs can cause gaps. Retries may later succeed.
+- **Updates** checks loaded ASF-Notifier, ASFFreeGames and ASF-Scheduler versions after about two minutes and every twelve hours thereafter. The monitor still checks versions when separate update alerts are off. ASF controls installation.
 
-| Befehl | Berechtigung | Funktion |
-| --- | --- | --- |
-| `notifier preview` | Master | Zeigt Bot- und Pluginstatus lokal an |
-| `notifier refresh` | Owner | Erstellt oder aktualisiert die feste Discord-Nachricht |
-| `notifier status` | Master | Version, Zielnamen, Warteschlange und letztes Ergebnis |
-| `notifier test` | Owner | Sendet einen Test an alle konfigurierten Ziele |
-| `notifier reload` | Owner | Liest die Datei neu ein. Bei Fehler bleibt die letzte gültige Einstellung aktiv |
-| `notifier updates` | Master | Fragt aktuelle Releases auf GitHub ab und meldet neuere Versionen bei aktiviertem Updates-Ereignis |
+Destinations receive bot or logger names and selected event data. The in-memory queue holds about 256 messages and may lose pending entries on restart or reload. HTTP 429 and 5xx responses permit one retry for waits up to ten seconds. Duplicate offer, license and error alerts are suppressed for five minutes and updates for a day.
 
-## Ereignisse
+## Build and tests
 
-Die Liste `Events` wählt Meldungen global für alle Bots aus. Ohne Liste sind alle Ereignisse aktiv. `[]` unterdrückt reguläre Meldungen. `"Enabled": false` deaktiviert auch den Testversand.
-
-| Ereignis | Auslöser |
-| --- | --- |
-| Connection | Steam-Anmeldung, erneute Anmeldung und Trennung eines angemeldeten Bots |
-| Farming | ASF meldet den Abschluss eines tatsächlichen Farming-Durchlaufs |
-| Cards | Bestandszuwachs bei normalen und glänzenden Sammelkarten |
-| Offers | Anzahl neuer Kandidaten im Sammellauf von ASFFreeGames |
-| Licenses | Bestätigter Neubesitz mit App- oder Paket-ID und Steam-Link |
-| Errors | Erkannte Lizenzfehler und leere Zuteilungen. Ein späterer Wiederholungsversuch kann trotzdem erfolgreich sein |
-| Updates | Neuere stabile Releases der geladenen Plugins ASF-Notifier, ASFFreeGames und ASF-Scheduler unter Exadious |
-
-**Voraussetzungen und Grenzen**
-
-- Connection, Farming und Cards nutzen ASF-Ereignisse. Ein beendeter Container kann seinen eigenen Ausfall nicht melden. Der erste erfolgreiche Inventarabruf nach Anmeldung bildet den Ausgangswert. Neue Gegenstände und das Farming-Ende lösen Folgeprüfungen aus. Vor der Prüfung entfernte Karten können fehlen. Ein Zugang kann auch aus einem Tausch stammen.
-- Offers, Licenses und Errors nutzen bekannte Info-Meldungen von [ASFFreeGames 2.9.0.0](https://github.com/Exadious/ASFFreeGames/releases/tag/v2.9.0.0). Das Plugin startet keine Sammelläufe. Die Vorschau allein löst keine Angebotsmeldung aus. Bei geändertem Protokollformat oder unterdrückten Meldungen können Benachrichtigungen fehlen. Ein einfaches OK ist keine bestätigte Lizenz.
-- Die Updateprüfung läuft erstmals nach etwa zwei Minuten und anschließend etwa alle zwölf Stunden. Sie meldet Versionen. Die Installation steuert ASF über seine eigenen Plugin-Update-Einstellungen.
-- Die Ziele erhalten Bot- oder Loggernamen und die ausgewählten Ereignisdaten. Es werden keine vollständigen Protokolle übertragen. Status und Fehler enthalten keine Ziel-URLs. Bei HTTP 429 und 5xx gibt es höchstens einen Wiederholungsversuch bei Wartezeiten bis zehn Sekunden. Die Warteschlange liegt im Arbeitsspeicher und ist auf etwa 256 Meldungen begrenzt. Neustart oder Neuladen kann ausstehende Nachrichten verwerfen. Identische Angebots-, Lizenz- und Fehlermeldungen werden fünf Minuten lang unterdrückt, identische Updates einen Tag.
-
-## Build und Tests
-
-Getestet mit ASF 7.0.0.12 und .NET 11. Die ASF-Programmdateien derselben Version nach `artifacts/asf` entpacken oder `AsfDir` als Umgebungsvariable auf den Ordner mit ArchiSteamFarm.dll, SteamKit2.dll, NLog.dll und System.Composition.AttributedModel.dll setzen.
+Use the .NET 11 SDK. Extract ASF 7.0.0.12 to `artifacts/asf` or set `AsfDir` to its binary directory.
 
 ```sh
 dotnet build src -c Release
 dotnet run --project tests -c Release
 ```
 
-Die Tests verwenden simulierte HTTP-Empfänger. Aus dem Build nur `src/bin/Release/net11.0/ASF-Notifier.dll` als Plugin installieren. Die ASF-Abhängigkeiten stellt der Host bereit.
+Tests simulate HTTP receivers. Install only `src/bin/Release/net11.0/ASF-Notifier.dll`. ASF supplies the dependencies.
 
 [Discord Webhooks](https://docs.discord.com/developers/resources/webhook) · [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage) · [ntfy](https://docs.ntfy.sh/publish/)
+
+<div align="center">
+
+EXADIOUS
+
+BUILDING TOOLS. CREATING EXPERIENCES.
+
+Made with passion by Exadious.
+
+</div>
