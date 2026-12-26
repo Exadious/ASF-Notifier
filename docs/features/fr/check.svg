@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="367" height="86" viewBox="0 0 367 86" role="img" aria-labelledby="title detail">
+  <title id="title">Licences Steam</title>
+  <desc id="detail">Suivez les ajouts confirmés par ASFFreeGames.</desc>
+  <rect width="367" height="86" rx="8" fill="#181B20"/>
+  <g transform="translate(9 9)" fill="none" stroke="#E8212B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 9l5 5L16 4"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="8" y="51" font-size="16" font-weight="700" fill="#F6F8FA">Licences Steam</text>
+    <text x="8" y="75" font-size="12" fill="#A6ADBA">Suivez les ajouts confirmés par ASFFreeGames.</text>
+  </g>
+</svg>

@@ -8,7 +8,8 @@
     <img alt="ASF 7" src="https://img.shields.io/badge/ASF-7-242122?style=for-the-badge&amp;labelColor=B81721">
     <img alt=".NET 11" src="https://img.shields.io/badge/.NET-11-E8212B?style=for-the-badge&amp;labelColor=1B191A">
   </p>
-  <p><a href="https://github.com/Exadious/ASF-Notifier/releases/download/1.1.0.0/ASF-Notifier.zip">Herunterladen</a> · <a href="https://github.com/Exadious/ASF-Notifier/releases/tag/1.1.0.0">Versionshinweise</a> · <a href="CHANGELOG.md">Änderungen</a> · <a href="README.md">English</a></p>
+  <p><a href="https://github.com/Exadious/ASF-Notifier/releases/download/1.1.0.0/ASF-Notifier.zip">Herunterladen</a> · <a href="https://github.com/Exadious/ASF-Notifier/releases/tag/1.1.0.0">Versionshinweise</a> · <a href="CHANGELOG.md">Änderungen</a></p>
+  <p><a href="README.md">English</a> · <strong>Deutsch</strong> · <a href="README.fr.md">Français</a> · <a href="README.ru.md">Русский</a></p>
 </div>
 
 ## Über das Projekt
@@ -115,6 +116,10 @@ dotnet run --project tests -c Release
 Die Tests verwenden simulierte HTTP-Empfänger. Aus dem Build nur `src/bin/Release/net11.0/ASF-Notifier.dll` als Plugin installieren. Die ASF-Abhängigkeiten stellt der Host bereit.
 
 [Discord Webhooks](https://docs.discord.com/developers/resources/webhook) · [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage) · [ntfy](https://docs.ntfy.sh/publish/)
+
+## Mitwirkende
+
+Exadious
 
 <div align="center">
 
